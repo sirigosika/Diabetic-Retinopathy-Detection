@@ -7,28 +7,16 @@ from PIL import Image
 import gradio as gr
 from torchvision import transforms
 
-# ===============================
-# 🔥 Reduce CPU usage
-# ===============================
-torch.set_num_threads(1)
 
 # ===============================
-# ✅ Device
+# ✅ Load Model (FULL MODEL FIX)
 # ===============================
 device = torch.device("cpu")
 
-# ===============================
-# ✅ Lazy Load Model (IMPORTANT FIX)
-# ===============================
-model = None
-
-def get_model():
-    global model
-    if model is None:
-        model = torch.load("model.pth", map_location=device)
-        model.to(device)
-        model.eval()
-    return model
+# Since your .pth contains full model
+model = torch.load("model.pth", map_location=device, weights_only=False)
+model.to(device)
+model.eval()
 
 
 # ===============================
@@ -40,6 +28,7 @@ transform = transforms.Compose([
     transforms.Normalize(mean=[0.5, 0.5, 0.5],
                          std=[0.5, 0.5, 0.5])
 ])
+
 
 # ===============================
 # ✅ Class Info
@@ -54,14 +43,13 @@ CLASS_INFO = {
 
 CLASS_NAMES = list(CLASS_INFO.keys())
 
+
 # ===============================
 # ✅ Prediction Function
 # ===============================
 def predict(image):
     if image is None:
         return {}, "Please upload an image."
-
-    model = get_model()   # 🔥 lazy load
 
     image = Image.fromarray(image).convert("RGB")
     image = transform(image).unsqueeze(0).to(device)
@@ -77,6 +65,7 @@ def predict(image):
         {CLASS_NAMES[i]: float(probs[0][i]) for i in range(len(CLASS_NAMES))},
         f"### 🧾 Prediction: {pred_class}\n\n{CLASS_INFO[pred_class]}"
     )
+
 
 # ===============================
 # ✅ UI
@@ -108,14 +97,8 @@ with gr.Blocks() as demo:
     ⚠️ This is an AI-based tool and not a substitute for medical advice.
     """)
 
-# ===============================
-# 🌐 Render FIX (CRITICAL)
-# ===============================
-port = int(os.environ.get("PORT", 10000))
 
-demo.queue()
-
-demo.launch(
-    server_name="0.0.0.0",
-    server_port=port
-)
+# ===============================
+# ✅ Launch (FIXED)
+# ===============================
+demo.launch(server_name="127.0.0.1", server_port=7860)  
